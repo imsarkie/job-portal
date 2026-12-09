@@ -7,7 +7,7 @@ down:
 	docker compose down
 
 test:
-	docker compose run --rm --no-deps api pytest -q
+	docker compose run --rm api pytest -q
 
 lint:
 	docker compose run --rm --no-deps api ruff check app tests
