@@ -90,3 +90,86 @@ def test_get_and_delete_unknown_id_404(client: TestClient) -> None:
 def test_default_title_from_first_line_for_pasted_text(client: TestClient) -> None:
     r = _upload_text(client, "job", JOB_TEXT)
     assert r.json()["title"] == "Data Platform Engineer at Globex"
+
+
+# --- extraction ---------------------------------------------------------------------------
+
+import json  # noqa: E402
+
+from app.config import get_settings  # noqa: E402
+from tests.fakes import FakeLLM  # noqa: E402
+
+_JOB_REPLY = json.dumps(
+    {
+        "title": "Data Platform Engineer",
+        "requirements": [
+            {"text": "5+ years Python", "priority": "must", "category": "experience_years",
+             "skill": "Python", "min_years": 5, "quote": "5+ years of Python"},
+            {"text": "Terraform", "priority": "nice", "category": "technical_skill",
+             "skill": "Terraform", "min_years": None, "quote": "Terraform"},
+        ],
+    }
+)
+
+
+def _configure_llm(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setenv("EXTRACT_MODEL", "vendor/model:free")
+    get_settings.cache_clear()
+
+
+def test_job_upload_extracts_requirements_in_background(client, set_llm, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _configure_llm(monkeypatch)
+    set_llm(FakeLLM(_JOB_REPLY))
+    r = _upload_text(client, "job", JOB_TEXT)
+    assert r.json()["status"] == "processing"
+
+    detail = client.get(f"/documents/{r.json()['id']}").json()
+    assert detail["status"] == "ready"
+    assert [q["priority"] for q in detail["requirements"]] == ["must", "nice"]
+    assert all(q["quote_verified"] for q in detail["requirements"])
+
+
+def test_resume_upload_stores_profile(client, set_llm, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _configure_llm(monkeypatch)
+    set_llm(FakeLLM(json.dumps({"skills": ["Python", "Kafka"], "roles": [{"title": "Senior Engineer"}]})))
+    r = _upload_text(client, "resume", RESUME_TEXT)
+    detail = client.get(f"/documents/{r.json()['id']}").json()
+    assert detail["status"] == "ready"
+    assert detail["profile"]["skills"] == ["Python", "Kafka"]
+
+
+def test_failed_extraction_marks_document_failed_with_reason(client, set_llm, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _configure_llm(monkeypatch)
+    set_llm(FakeLLM("not json at all"))
+    r = _upload_text(client, "job", JOB_TEXT)
+    detail = client.get(f"/documents/{r.json()['id']}").json()
+    assert detail["status"] == "failed" and "valid output" in detail["error"]
+
+
+def test_malformed_model_slug_is_reported_not_crashed(client, set_llm, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setenv("EXTRACT_MODEL", "google/x:freegoogle/x:free")
+    get_settings.cache_clear()
+    set_llm(FakeLLM(_JOB_REPLY))
+    r = _upload_text(client, "job", JOB_TEXT)
+    detail = client.get(f"/documents/{r.json()['id']}").json()
+    assert detail["status"] == "failed" and "valid OpenRouter model slug" in detail["error"]
+
+
+def test_re_extract_requires_llm_and_known_document(client, set_llm, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    doc = _upload_text(client, "job", JOB_TEXT).json()["id"]
+    assert client.post(f"/documents/{doc}/extract").status_code == 503  # no LLM configured
+
+    _configure_llm(monkeypatch)
+    set_llm(FakeLLM(_JOB_REPLY))
+    assert client.post(f"/documents/{doc}/extract").status_code == 202
+    assert client.get(f"/documents/{doc}").json()["status"] == "ready"
+    missing = "00000000-0000-0000-0000-000000000000"
+    assert client.post(f"/documents/{missing}/extract").status_code == 404
+
+
+def test_re_extract_replaces_old_requirements(client, set_llm, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _configure_llm(monkeypatch)
+    set_llm(FakeLLM(_JOB_REPLY))
+    doc = _upload_text(client, "job", JOB_TEXT).json()["id"]
+    client.post(f"/documents/{doc}/extract")
+    assert len(client.get(f"/documents/{doc}").json()["requirements"]) == 2

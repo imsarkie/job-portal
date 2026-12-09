@@ -26,14 +26,26 @@ def _prepare_test_database() -> str:
 
 os.environ["DATABASE_URL"] = _prepare_test_database()
 
+from app.api.deps import get_llm  # noqa: E402
 from app.config import get_settings  # noqa: E402
 from app.main import app  # noqa: E402
 
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
+    """Default: no LLM (never hit the network from tests). Use `set_llm` to inject a fake."""
     get_settings.cache_clear()
+    app.dependency_overrides[get_llm] = lambda: None
     with TestClient(app) as c:  # context manager runs the lifespan (migrations)
         with psycopg.connect(get_settings().database_url, autocommit=True) as conn:
-            conn.execute("TRUNCATE documents")
+            conn.execute("TRUNCATE documents CASCADE")
         yield c
+    app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def set_llm():  # type: ignore[no-untyped-def]
+    def _set(llm: object) -> None:
+        app.dependency_overrides[get_llm] = lambda: llm
+
+    return _set

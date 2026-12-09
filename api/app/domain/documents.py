@@ -4,6 +4,8 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
+from app.domain.extraction import ResumeProfile, VerifiedRequirement
+
 DocumentKind = Literal["resume", "job"]
 
 MAX_JOBS = 5
@@ -24,11 +26,18 @@ class DocumentSummary(BaseModel):
     kind: DocumentKind
     title: str
     job_number: int | None
-    status: str
+    status: str  # processing | ready | failed
+    error: str | None
     char_count: int
     created_at: datetime
+
+
+class RequirementOut(VerifiedRequirement):
+    id: UUID
 
 
 class DocumentDetail(DocumentSummary):
     text: str
     sections: list[Section]
+    profile: ResumeProfile | None = None  # resumes
+    requirements: list[RequirementOut] = []  # jobs

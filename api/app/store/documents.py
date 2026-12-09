@@ -4,12 +4,15 @@ from typing import Any
 from uuid import UUID
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from app.domain.documents import MAX_JOBS, DocumentKind
 
 Conn = psycopg.Connection[dict[str, Any]]
 
-_SUMMARY_COLS = "id, kind, title, job_number, status, length(text) AS char_count, created_at"
+_SUMMARY_COLS = (
+    "id, kind, title, job_number, status, error, length(text) AS char_count, created_at"
+)
 
 
 def free_job_number(conn: Conn) -> int | None:
@@ -37,11 +40,12 @@ def insert(
     job_number: int | None,
     text: str,
     content_hash: str,
+    status: str = "ready",
 ) -> UUID:
     row = conn.execute(
-        """INSERT INTO documents (kind, title, job_number, text, content_hash)
-           VALUES (%s, %s, %s, %s, %s) RETURNING id""",
-        (kind, title, job_number, text, content_hash),
+        """INSERT INTO documents (kind, title, job_number, text, content_hash, status)
+           VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
+        (kind, title, job_number, text, content_hash, status),
     ).fetchone()
     assert row is not None
     return row["id"]  # type: ignore[no-any-return]
@@ -61,3 +65,44 @@ def get(conn: Conn, doc_id: UUID) -> dict[str, Any] | None:
 
 def delete(conn: Conn, doc_id: UUID) -> bool:
     return conn.execute("DELETE FROM documents WHERE id=%s", (doc_id,)).rowcount > 0
+
+
+def set_status(conn: Conn, doc_id: UUID, status: str, error: str | None = None) -> None:
+    conn.execute("UPDATE documents SET status=%s, error=%s WHERE id=%s", (status, error, doc_id))
+
+
+def save_profile(
+    conn: Conn, doc_id: UUID, data: dict[str, Any], model: str, prompt_version: str
+) -> None:
+    conn.execute("DELETE FROM profiles WHERE document_id=%s", (doc_id,))
+    conn.execute(
+        "INSERT INTO profiles (document_id, data, model, prompt_version) VALUES (%s,%s,%s,%s)",
+        (doc_id, Jsonb(data), model, prompt_version),
+    )
+
+
+def get_profile(conn: Conn, doc_id: UUID) -> dict[str, Any] | None:
+    row = conn.execute("SELECT data FROM profiles WHERE document_id=%s", (doc_id,)).fetchone()
+    return row["data"] if row else None
+
+
+def replace_requirements(
+    conn: Conn, doc_id: UUID, items: list[dict[str, Any]], model: str, prompt_version: str
+) -> None:
+    conn.execute("DELETE FROM requirements WHERE document_id=%s", (doc_id,))
+    for pos, r in enumerate(items):
+        conn.execute(
+            """INSERT INTO requirements (document_id, position, text, priority, category, skill,
+                   min_years, quote, quote_verified, model, prompt_version)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (doc_id, pos, r["text"], r["priority"], r["category"], r["skill"], r["min_years"],
+             r["quote"], r["quote_verified"], model, prompt_version),
+        )
+
+
+def get_requirements(conn: Conn, doc_id: UUID) -> list[dict[str, Any]]:
+    return conn.execute(
+        """SELECT id, text, priority, category, skill, min_years, quote, quote_verified
+           FROM requirements WHERE document_id=%s ORDER BY position""",
+        (doc_id,),
+    ).fetchall()
