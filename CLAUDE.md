@@ -1,0 +1,21 @@
+# Job Portal: conventions for AI coding assistants
+
+Job Portal compares one resume against several job postings (RAG + structured extraction).
+Stack: FastAPI (Python 3.12), Postgres + pgvector, Next.js, OpenRouter for all LLM calls,
+local embeddings. Build is incremental: one step at a time, reviewed by the author.
+
+## Rules
+- No orchestration frameworks (no LangChain/LlamaIndex). Pipeline stages are small typed functions.
+- No new dependency without asking, and a one-line justification.
+- HTTP layer (`app/api`) stays thin. Domain logic never imports FastAPI.
+- Every LLM call goes through `app/llm` (timeouts, retries, validation). No direct SDK calls elsewhere.
+- LLM output is untrusted: validate with Pydantic, verify quotes/citations in code, compute scores in code.
+- Unit tests mock the LLM. Write the test first for pure logic (chunking, fusion, scoring).
+- Never log raw resume text or secrets. Config comes from env via `app/config.py`.
+- Types strict (mypy), `ruff` clean, small focused commits.
+
+## Commands
+- `make up` run stack, `make test`, `make lint`, `make typecheck` (all via Docker)
+
+## Not mine to decide
+README reasoning sections (decisions, trade-offs, AI usage) are written by the author, not generated.
