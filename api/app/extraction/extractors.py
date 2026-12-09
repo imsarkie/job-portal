@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from app.extraction.schemas import JobRequirements, ResumeProfile, VerifiedRequirement
+from app.guardrails.grounding import normalize, quote_in_text
 from app.llm.client import LLM
 from app.llm.structured import generate_structured
 
@@ -22,16 +23,6 @@ def wrap_document(text: str) -> str:
     return f"<document>\n{safe}\n</document>"
 
 
-def _norm(s: str) -> str:
-    return re.sub(r"\s+", " ", s).strip().lower()
-
-
-def quote_in_text(quote: str, text: str) -> bool:
-    """Whitespace/case-insensitive substring check. Catches paraphrased or invented quotes."""
-    q = _norm(quote)
-    return bool(q) and q in _norm(text)
-
-
 def extract_resume_profile(
     llm: LLM, *, model: str, text: str, repair_attempts: int = 2
 ) -> ResumeProfile:
@@ -43,9 +34,9 @@ def extract_resume_profile(
         schema=ResumeProfile,
         repair_attempts=repair_attempts,
     )
-    haystack = _norm(text)
+    haystack = normalize(text)
     # Guard against invented skills: keep only those that literally appear in the resume.
-    profile.skills = [s for s in profile.skills if _norm(s) in haystack]
+    profile.skills = [s for s in profile.skills if normalize(s) in haystack]
     return profile
 
 

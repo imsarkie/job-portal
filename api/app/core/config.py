@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     retrieval_min_similarity: float = 0.55
     rrf_k: int = 60  # standard RRF constant; dampens the weight of top ranks
 
+    # Fit analysis: resume excerpts retrieved per requirement and shown to the judge.
+    analysis_evidence_k: int = 3
+
     max_upload_mb: int = 5
 
     @property

@@ -46,7 +46,17 @@ api/
 │   │   ├── router.py      POST /search
 │   │   └── schemas.py     Filters, request, hits (with ranks + similarity)
 │   │
+│   ├── analysis/          Stage 5: fit/gap per job (retrieve -> judge -> verify -> score)
+│   │   ├── scoring.py     Fit score in code: must=3, nice=1; strong=1, partial=0.5
+│   │   ├── evidence.py    Resume evidence per requirement (reuses hybrid search)
+│   │   ├── judge.py       Batched LLM verdicts, quote check, demotion of unsupported claims
+│   │   ├── service.py     Preconditions (409/503) + background run
+│   │   ├── repository.py  analyses + matches tables
+│   │   ├── router.py      POST/GET /jobs/{id}/analysis, GET /analyses
+│   │   └── schemas.py     Judge output, matches, API shapes
+│   │
 │   ├── guardrails/        Safety checks applied across stages
+│   │   ├── grounding.py   Is a model's quote really in the source? (handles "...")
 │   │   └── pii.py         Redact emails, phones, links before indexing / LLM calls
 │   │
 │   ├── llm/               The only code that talks to an LLM

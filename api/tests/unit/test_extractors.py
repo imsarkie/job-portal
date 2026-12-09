@@ -3,17 +3,10 @@ import json
 from app.extraction.extractors import (
     extract_job_requirements,
     extract_resume_profile,
-    quote_in_text,
     wrap_document,
 )
 from tests.support.fakes import FakeLLM
 from tests.support.samples import JOB_TEXT, RESUME_TEXT
-
-
-def test_quote_check_ignores_whitespace_and_case_but_rejects_paraphrase() -> None:
-    assert quote_in_text("5+ YEARS of   python", "- 5+ years of Python\n- Kafka")
-    assert not quote_in_text("five years of Python", "- 5+ years of Python")
-    assert not quote_in_text("", "anything")
 
 
 def test_wrap_document_cannot_be_closed_early_by_the_document() -> None:

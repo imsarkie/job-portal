@@ -10,6 +10,7 @@ the LLM is missing or rate-limited.
 import logging
 from uuid import UUID
 
+from app.analysis import repository as analysis_repo
 from app.core.config import Settings
 from app.core.db import connect
 from app.core.errors import ConfigError
@@ -36,6 +37,7 @@ def process_document(
         doc = repo.get(conn, doc_id)
         if doc is None:
             return  # deleted before we got to it
+        analysis_repo.delete_for_document(conn, doc_id)  # its chunks/requirements change
 
         try:
             index_document(conn, doc, embedder)

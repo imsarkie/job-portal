@@ -28,6 +28,12 @@ def hash_exists(conn: Conn, kind: DocumentKind, content_hash: str) -> bool:
     return row is not None
 
 
+def get_resume(conn: Conn) -> dict[str, Any] | None:
+    return conn.execute(
+        f"SELECT {_SUMMARY_COLS} FROM documents WHERE kind='resume'"
+    ).fetchone()
+
+
 def delete_resume(conn: Conn) -> None:
     conn.execute("DELETE FROM documents WHERE kind='resume'")
 

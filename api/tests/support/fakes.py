@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Any
 
 from app.llm.client import LLMError, LLMResult
@@ -51,3 +52,24 @@ class FakeEmbedder:
 
     def embed_query(self, text: str) -> list[float]:
         return self._vec(text)
+
+
+class ScriptedLLM:
+    """Answers via a function of (system prompt, user message): lets one fake play several
+    roles (extractor, judge) in an end-to-end test. Records calls."""
+
+    def __init__(self, handler: Callable[[str, str], str]) -> None:
+        self._handler = handler
+        self.calls: list[dict[str, Any]] = []
+
+    def complete(
+        self,
+        *,
+        model: str,
+        messages: list[dict[str, str]],
+        json_schema: dict[str, Any] | None = None,
+        temperature: float = 0.0,
+    ) -> LLMResult:
+        self.calls.append({"model": model, "messages": messages})
+        text = self._handler(messages[0]["content"], messages[-1]["content"])
+        return LLMResult(text=text, model=model, tokens_in=1, tokens_out=1, latency_ms=1)
