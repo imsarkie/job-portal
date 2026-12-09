@@ -77,7 +77,8 @@ api/
 │   │   ├── factory.py     Builds the client from settings; FastAPI dependency
 │   │   └── prompts/       Versioned prompt files (version stored with every result)
 │   │
-│   └── evals/             Offline tools: model comparison (later: golden-set evals)
+│   └── evals/             run_eval.py: 10 labelled cases -> evidence, judge, citation metrics;
+│                             compare_models.py: try candidate models on one document
 │
 ├── migrations/            Numbered SQL files, applied in order at startup
 └── tests/

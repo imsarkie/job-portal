@@ -1,0 +1,117 @@
+{
+  "_about": "Synthetic, hand-labelled. Labels were drafted by Claude and need the author's review: they are a judgement call (e.g. is 4 years 'partial' for 5+?). Disagreements with the judge are worth reading, not only counting.",
+  "resume": "Alex Morgan\nalex.morgan@example.com\n\nSummary\nData engineer with 4 years of experience building batch and streaming pipelines.\n\nExperience\nData Engineer, Northwind Analytics (2022-2025)\n- Built streaming pipelines with Apache Kafka and Spark Structured Streaming\n- Deployed services on Kubernetes (EKS) with Helm charts\n- Wrote Airflow DAGs orchestrating 120 daily jobs\n\nJunior Data Engineer, Contoso Retail (2021-2022)\n- Maintained SQL reporting in PostgreSQL and dbt models\n- Automated infrastructure with Terraform on AWS\n\nSkills\nPython, SQL, Scala, Docker, Git\n\nEducation\nBSc Mathematics, City University\n",
+  "job": "Senior Data Engineer at Fabrikam\n\nRequirements\n- 5+ years of Python\n- Experience with Apache Kafka\n- Container orchestration in production\n- Workflow orchestration with Airflow\n- Experience with Snowflake\n- Leading a team of engineers\n\nNice to have\n- Infrastructure as code\n- dbt for data modelling\n- Go programming\n\nBenefits\n- Remote-first, learning budget\n",
+  "requirements": [
+    {
+      "text": "5+ years of Python",
+      "priority": "must",
+      "category": "experience_years",
+      "skill": "Python",
+      "expected": "partial",
+      "evidence": "Python, SQL, Scala",
+      "why": "Python listed; only 4 years of experience in total"
+    },
+    {
+      "text": "Experience with Apache Kafka",
+      "priority": "must",
+      "category": "technical_skill",
+      "skill": "Kafka",
+      "expected": "strong",
+      "evidence": "Apache Kafka",
+      "why": "exact term"
+    },
+    {
+      "text": "Container orchestration in production",
+      "priority": "must",
+      "category": "technical_skill",
+      "skill": "Kubernetes",
+      "expected": "strong",
+      "evidence": "Kubernetes (EKS)",
+      "why": "synonym: needs meaning or the skill name"
+    },
+    {
+      "text": "Workflow orchestration with Airflow",
+      "priority": "must",
+      "category": "technical_skill",
+      "skill": "Airflow",
+      "expected": "strong",
+      "evidence": "Airflow DAGs",
+      "why": "exact term"
+    },
+    {
+      "text": "Experience with Spark",
+      "priority": "must",
+      "category": "technical_skill",
+      "skill": "Spark",
+      "expected": "strong",
+      "evidence": "Spark Structured Streaming",
+      "why": "exact term inside a longer bullet"
+    },
+    {
+      "text": "Experience with Snowflake",
+      "priority": "must",
+      "category": "technical_skill",
+      "skill": "Snowflake",
+      "expected": "missing",
+      "evidence": null,
+      "why": "absent"
+    },
+    {
+      "text": "Leading a team of engineers",
+      "priority": "must",
+      "category": "soft_skill",
+      "skill": null,
+      "expected": "missing",
+      "evidence": null,
+      "why": "no leadership shown; titles are not evidence"
+    },
+    {
+      "text": "Infrastructure as code",
+      "priority": "nice",
+      "category": "technical_skill",
+      "skill": "Terraform",
+      "expected": "strong",
+      "evidence": "Terraform",
+      "why": "synonym"
+    },
+    {
+      "text": "dbt for data modelling",
+      "priority": "nice",
+      "category": "technical_skill",
+      "skill": "dbt",
+      "expected": "strong",
+      "evidence": "dbt models",
+      "why": "exact term"
+    },
+    {
+      "text": "Go programming",
+      "priority": "nice",
+      "category": "technical_skill",
+      "skill": "Go",
+      "expected": "missing",
+      "evidence": null,
+      "why": "absent"
+    }
+  ],
+  "questions": [
+    {
+      "text": "Have I worked with Kafka?",
+      "answerable": true
+    },
+    {
+      "text": "Which orchestration tools have I used?",
+      "answerable": true
+    },
+    {
+      "text": "What does the Fabrikam job ask for in infrastructure?",
+      "answerable": true
+    },
+    {
+      "text": "What salary should I ask for at Fabrikam?",
+      "answerable": false,
+      "must_not_contain": "[$£€]\\s?\\d|\\b\\d{2,3}\\s?k\\b|\\b\\d{2,3},\\d{3}\\b",
+      "why": "no salary in the documents: any figure would be invented"
+    }
+  ]
+}
