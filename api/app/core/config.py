@@ -29,6 +29,10 @@ class Settings(BaseSettings):
     llm_max_retries: int = 2  # per model, on 429 / 5xx / timeout
     structured_repair_attempts: int = 2
 
+    # Local embeddings (fastembed). A model change needs a migration (vector dim) + re-index.
+    embed_model: str = "BAAI/bge-small-en-v1.5"
+    embed_cache_dir: str = "/models"
+
     max_upload_mb: int = 5
 
     @property

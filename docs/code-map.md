@@ -17,7 +17,7 @@ api/
 │   ├── documents/         The "documents" feature, end to end
 │   │   ├── router.py      HTTP only: parse request, call service, shape response
 │   │   ├── service.py     Upload use-case: validate -> parse -> clean -> store
-│   │   ├── processing.py  Background work after upload (index, extract), sets status
+│   │   ├── processing.py  Background work after upload: index, then extract; sets status
 │   │   ├── repository.py  SQL for the documents table
 │   │   └── schemas.py     Pydantic request/response models
 │   │
@@ -33,7 +33,14 @@ api/
 │   │   └── repository.py  SQL for profiles and requirements
 │   │
 │   ├── indexing/          Stage 3: sections -> chunks -> embeddings -> pgvector
-│   ├── guardrails/        PII redaction (later: injection scan, scope checks)
+│   │   ├── chunking.py    Structure-aware chunks + context prefix + exact source offsets
+│   │   ├── embeddings.py  Local BGE-small via fastembed (query vs passage embedding)
+│   │   ├── service.py     index_document(): chunk -> embed -> replace rows
+│   │   ├── repository.py  SQL for chunks (vector + generated full-text column)
+│   │   └── schemas.py     Chunk API model
+│   │
+│   ├── guardrails/        Safety checks applied across stages
+│   │   └── pii.py         Redact emails, phones, links before indexing / LLM calls
 │   │
 │   ├── llm/               The only code that talks to an LLM
 │   │   ├── client.py      OpenRouter HTTP client: retries, backoff, model fallback

@@ -9,10 +9,13 @@ from app.core.config import Settings, get_settings
 from app.core.db import get_conn
 from app.core.errors import DocumentRejected
 from app.documents import repository as repo
-from app.documents.processing import run_extraction
+from app.documents.processing import process_document
 from app.documents.schemas import DocumentDetail, DocumentKind, DocumentSummary
 from app.documents.service import UploadInput, create_document
 from app.extraction import repository as extraction_repo
+from app.indexing import repository as chunk_repo
+from app.indexing.embeddings import Embedder, get_embedder
+from app.indexing.schemas import ChunkOut
 from app.ingestion.sections import sectionize
 from app.llm.client import LLM
 from app.llm.factory import get_llm
@@ -22,6 +25,7 @@ router = APIRouter(prefix="/documents", tags=["documents"])
 Conn = Annotated[Any, Depends(get_conn)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 LLMDep = Annotated[LLM | None, Depends(get_llm)]
+EmbedderDep = Annotated[Embedder, Depends(get_embedder)]
 
 
 @router.post("", response_model=DocumentSummary, status_code=201)
@@ -29,6 +33,7 @@ async def upload_document(
     conn: Conn,
     settings: SettingsDep,
     llm: LLMDep,
+    embedder: EmbedderDep,
     background: BackgroundTasks,
     kind: Annotated[DocumentKind, Form()],
     title: Annotated[str | None, Form()] = None,
@@ -44,13 +49,14 @@ async def upload_document(
             conn,
             upload,
             max_upload_mb=settings.max_upload_mb,
-            initial_status="processing" if llm else "ready",
+            initial_status="processing",
         )
     except DocumentRejected as exc:
         raise HTTPException(exc.status_code, exc.reason) from exc
     conn.commit()  # background processing uses its own connection and must see the row
-    if llm:
-        background.add_task(run_extraction, doc_id, llm, settings)
+    background.add_task(
+        process_document, doc_id, embedder=embedder, llm=llm, settings=settings
+    )
     return _summary(conn, doc_id)
 
 
@@ -77,19 +83,29 @@ def delete_document(doc_id: UUID, conn: Conn) -> None:
         raise HTTPException(404, "Document not found.")
 
 
-@router.post("/{doc_id}/extract", response_model=DocumentSummary, status_code=202)
-def re_extract(
-    doc_id: UUID, conn: Conn, settings: SettingsDep, llm: LLMDep, background: BackgroundTasks
+@router.get("/{doc_id}/chunks", response_model=list[ChunkOut])
+def list_chunks(doc_id: UUID, conn: Conn) -> list[dict[str, Any]]:
+    """How the document was chunked for retrieval, with each chunk's context prefix."""
+    _summary(conn, doc_id)
+    return chunk_repo.list_chunks(conn, doc_id)
+
+
+@router.post("/{doc_id}/process", response_model=DocumentSummary, status_code=202)
+def reprocess(
+    doc_id: UUID,
+    conn: Conn,
+    settings: SettingsDep,
+    llm: LLMDep,
+    embedder: EmbedderDep,
+    background: BackgroundTasks,
 ) -> dict[str, Any]:
-    """Retry or refresh LLM extraction (e.g. after a failure or a model change)."""
-    if llm is None:
-        raise HTTPException(
-            503, "LLM is not configured (set OPENROUTER_API_KEY and EXTRACT_MODEL)."
-        )
+    """Re-run indexing and extraction (after a failure, a model change or a chunking change)."""
     _summary(conn, doc_id)
     repo.set_status(conn, doc_id, "processing")
     conn.commit()
-    background.add_task(run_extraction, doc_id, llm, settings)
+    background.add_task(
+        process_document, doc_id, embedder=embedder, llm=llm, settings=settings
+    )
     return _summary(conn, doc_id)
 
 

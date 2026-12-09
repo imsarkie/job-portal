@@ -23,3 +23,31 @@ class FakeLLM:
         if isinstance(reply, LLMError):
             raise reply
         return LLMResult(text=reply, model=model, tokens_in=1, tokens_out=1, latency_ms=1)
+
+
+class FakeEmbedder:
+    """Deterministic 384-dim vectors from a hash: same text -> same vector, no model load."""
+
+    model_name = "fake-embedder"
+
+    def __init__(self, fail: bool = False) -> None:
+        self.fail = fail
+        self.passage_batches: list[list[str]] = []
+
+    def _vec(self, text: str) -> list[float]:
+        import hashlib
+        import math
+
+        raw = hashlib.sha256(text.encode()).digest() * 12  # 384 bytes
+        v = [b / 255 - 0.5 for b in raw[:384]]
+        norm = math.sqrt(sum(x * x for x in v)) or 1.0
+        return [x / norm for x in v]
+
+    def embed_passages(self, texts: list[str]) -> list[list[float]]:
+        if self.fail:
+            raise RuntimeError("model file missing")
+        self.passage_batches.append(texts)
+        return [self._vec(t) for t in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._vec(text)

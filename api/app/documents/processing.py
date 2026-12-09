@@ -1,9 +1,14 @@
-"""Run extraction for one stored document and persist the outcome (never raises)."""
+"""Background work after an upload: index the document, then (if an LLM is set) extract.
+
+Runs outside the request, so it never raises: every outcome ends as status 'ready' or
+'failed' with a reason the UI can show.
+
+Order matters: indexing is local and deterministic, so it runs first and succeeds even when
+the LLM is missing or rate-limited.
+"""
 
 import logging
 from uuid import UUID
-
-import psycopg
 
 from app.core.config import Settings
 from app.core.db import connect
@@ -16,39 +21,54 @@ from app.extraction.extractors import (
     extract_job_requirements,
     extract_resume_profile,
 )
+from app.indexing.embeddings import Embedder
+from app.indexing.service import index_document
 from app.llm.client import LLM, LLMError
 from app.llm.structured import StructuredOutputError
 
-logger = logging.getLogger("extract")
+logger = logging.getLogger("processing")
 
 
-def run_extraction(doc_id: UUID, llm: LLM, settings: Settings) -> None:
-    """Background task: sets status to 'ready' or 'failed' (with a user-readable reason)."""
-    try:
-        with connect() as conn:
-            row = repo.get(conn, doc_id)
-            if row is None:
-                return
+def process_document(
+    doc_id: UUID, *, embedder: Embedder, llm: LLM | None, settings: Settings
+) -> None:
+    with connect() as conn:
+        doc = repo.get(conn, doc_id)
+        if doc is None:
+            return  # deleted before we got to it
+
+        try:
+            index_document(conn, doc, embedder)
+            conn.commit()  # chunks are useful even if extraction fails below
+        except Exception as exc:  # top-level task boundary: record, never crash the worker
+            logger.exception("indexing failed", extra={"doc_id": str(doc_id)})
+            conn.rollback()
+            repo.set_status(conn, doc_id, "failed", f"Indexing failed: {exc}"[:300])
+            return
+
+        if llm is not None:
             try:
-                model = settings.validate_model_slug(settings.extract_model)
-                attempts = settings.structured_repair_attempts
-                if row["kind"] == "resume":
-                    profile = extract_resume_profile(
-                        llm, model=model, text=row["text"], repair_attempts=attempts
-                    )
-                    extraction_repo.save_profile(
-                        conn, doc_id, profile.model_dump(), model, RESUME_PROMPT_VERSION
-                    )
-                else:
-                    _, reqs = extract_job_requirements(
-                        llm, model=model, text=row["text"], repair_attempts=attempts
-                    )
-                    extraction_repo.replace_requirements(
-                        conn, doc_id, [r.model_dump() for r in reqs], model, JOB_PROMPT_VERSION
-                    )
-                repo.set_status(conn, doc_id, "ready")
+                _extract(conn, doc, llm, settings)
             except (LLMError, StructuredOutputError, ConfigError) as exc:
                 logger.warning("extraction failed", extra={"doc_id": str(doc_id)})
-                repo.set_status(conn, doc_id, "failed", str(exc)[:300])
-    except psycopg.Error:
-        logger.exception("extraction could not be saved", extra={"doc_id": str(doc_id)})
+                repo.set_status(conn, doc_id, "failed", f"Extraction failed: {exc}"[:300])
+                return
+
+        repo.set_status(conn, doc_id, "ready")
+
+
+def _extract(conn: repo.Conn, doc: dict[str, object], llm: LLM, settings: Settings) -> None:
+    doc_id = UUID(str(doc["id"]))
+    text = str(doc["text"])
+    model = settings.validate_model_slug(settings.extract_model)
+    attempts = settings.structured_repair_attempts
+    if doc["kind"] == "resume":
+        profile = extract_resume_profile(llm, model=model, text=text, repair_attempts=attempts)
+        extraction_repo.save_profile(
+            conn, doc_id, profile.model_dump(), model, RESUME_PROMPT_VERSION
+        )
+    else:
+        _, reqs = extract_job_requirements(llm, model=model, text=text, repair_attempts=attempts)
+        extraction_repo.replace_requirements(
+            conn, doc_id, [r.model_dump() for r in reqs], model, JOB_PROMPT_VERSION
+        )

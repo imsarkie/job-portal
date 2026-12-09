@@ -26,7 +26,7 @@ class DocumentSummary(BaseModel):
     kind: DocumentKind
     title: str
     job_number: int | None
-    status: str  # processing | ready | failed
+    status: str  # processing (indexing/extracting) | ready | failed (see error)
     error: str | None
     char_count: int
     created_at: datetime

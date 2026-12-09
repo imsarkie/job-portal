@@ -27,15 +27,19 @@ def _prepare_test_database() -> str:
 os.environ["DATABASE_URL"] = _prepare_test_database()
 
 from app.core.config import get_settings  # noqa: E402
+from app.indexing.embeddings import get_embedder  # noqa: E402
 from app.llm.factory import get_llm  # noqa: E402
 from app.main import app  # noqa: E402
+from tests.support.fakes import FakeEmbedder  # noqa: E402
 
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    """Default: no LLM (never hit the network from tests). Use `set_llm` to inject a fake."""
+    """Defaults: no LLM (never hit the network) and a fake embedder (no model load).
+    Use `set_llm` / `set_embedder` to inject others."""
     get_settings.cache_clear()
     app.dependency_overrides[get_llm] = lambda: None
+    app.dependency_overrides[get_embedder] = FakeEmbedder
     with TestClient(app) as c:  # context manager runs the lifespan (migrations)
         with psycopg.connect(get_settings().database_url, autocommit=True) as conn:
             conn.execute("TRUNCATE documents CASCADE")
@@ -47,5 +51,13 @@ def client() -> Iterator[TestClient]:
 def set_llm():  # type: ignore[no-untyped-def]
     def _set(llm: object) -> None:
         app.dependency_overrides[get_llm] = lambda: llm
+
+    return _set
+
+
+@pytest.fixture
+def set_embedder():  # type: ignore[no-untyped-def]
+    def _set(embedder: object) -> None:
+        app.dependency_overrides[get_embedder] = lambda: embedder
 
     return _set

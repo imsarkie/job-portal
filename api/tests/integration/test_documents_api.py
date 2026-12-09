@@ -143,7 +143,8 @@ def test_failed_extraction_marks_document_failed_with_reason(client, set_llm, mo
     set_llm(FakeLLM("not json at all"))
     r = _upload_text(client, "job", JOB_TEXT)
     detail = client.get(f"/documents/{r.json()['id']}").json()
-    assert detail["status"] == "failed" and "valid output" in detail["error"]
+    assert detail["status"] == "failed" and "Extraction failed" in detail["error"]
+    assert "valid output" in detail["error"]
 
 
 def test_malformed_model_slug_is_reported_not_crashed(client, set_llm, monkeypatch) -> None:  # type: ignore[no-untyped-def]
@@ -155,21 +156,18 @@ def test_malformed_model_slug_is_reported_not_crashed(client, set_llm, monkeypat
     assert detail["status"] == "failed" and "valid OpenRouter model slug" in detail["error"]
 
 
-def test_re_extract_requires_llm_and_known_document(client, set_llm, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_reprocess_works_without_llm_and_404s_for_unknown(client) -> None:  # type: ignore[no-untyped-def]
     doc = _upload_text(client, "job", JOB_TEXT).json()["id"]
-    assert client.post(f"/documents/{doc}/extract").status_code == 503  # no LLM configured
-
-    _configure_llm(monkeypatch)
-    set_llm(FakeLLM(_JOB_REPLY))
-    assert client.post(f"/documents/{doc}/extract").status_code == 202
+    r = client.post(f"/documents/{doc}/process")
+    assert r.status_code == 202
     assert client.get(f"/documents/{doc}").json()["status"] == "ready"
     missing = "00000000-0000-0000-0000-000000000000"
-    assert client.post(f"/documents/{missing}/extract").status_code == 404
+    assert client.post(f"/documents/{missing}/process").status_code == 404
 
 
-def test_re_extract_replaces_old_requirements(client, set_llm, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_reprocess_replaces_old_requirements(client, set_llm, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     _configure_llm(monkeypatch)
     set_llm(FakeLLM(_JOB_REPLY))
     doc = _upload_text(client, "job", JOB_TEXT).json()["id"]
-    client.post(f"/documents/{doc}/extract")
+    client.post(f"/documents/{doc}/process")
     assert len(client.get(f"/documents/{doc}").json()["requirements"]) == 2
