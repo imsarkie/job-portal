@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     embed_model: str = "BAAI/bge-small-en-v1.5"
     embed_cache_dir: str = "/models"
 
+    # Hybrid retrieval. Floor calibrated in docs/retrieval-calibration.md.
+    retrieval_top_k: int = 6
+    retrieval_candidates: int = 30  # per method, before fusion
+    retrieval_min_similarity: float = 0.55
+    rrf_k: int = 60  # standard RRF constant; dampens the weight of top ranks
+
     max_upload_mb: int = 5
 
     @property

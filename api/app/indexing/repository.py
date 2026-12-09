@@ -10,7 +10,7 @@ from app.indexing.chunking import Chunk
 Conn = psycopg.Connection[dict[str, Any]]
 
 
-def _vector_literal(vector: list[float]) -> str:
+def vector_literal(vector: list[float]) -> str:
     """pgvector accepts '[x,y,...]'; avoids a client-side pgvector dependency."""
     return "[" + ",".join(f"{x:.7g}" for x in vector) + "]"
 
@@ -28,7 +28,7 @@ def replace_chunks(
                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s::vector,%s)""",
             [
                 (doc_id, c.position, c.section, c.heading, c.text, c.embed_text, c.start, c.end,
-                 _vector_literal(v), model)
+                 vector_literal(v), model)
                 for c, v in zip(chunks, vectors, strict=True)
             ],
         )

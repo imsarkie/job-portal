@@ -10,6 +10,7 @@ from app.core.config import get_settings
 from app.core.db import migrate
 from app.core.errors import ConfigError
 from app.documents import router as documents
+from app.retrieval import router as retrieval
 
 
 @asynccontextmanager
@@ -31,6 +32,7 @@ def create_app() -> FastAPI:
 
     app.include_router(health.router)
     app.include_router(documents.router)
+    app.include_router(retrieval.router)
     return app
 
 

@@ -39,6 +39,13 @@ api/
 │   │   ├── repository.py  SQL for chunks (vector + generated full-text column)
 │   │   └── schemas.py     Chunk API model
 │   │
+│   ├── retrieval/         Stage 4: query -> hybrid search -> ranked evidence
+│   │   ├── fusion.py      Reciprocal Rank Fusion (pure function)
+│   │   ├── repository.py  Vector search (HNSW, filtered) + keyword search (tsvector, OR)
+│   │   ├── service.py     hybrid_search(): embed, both searches, floor, fuse, explain
+│   │   ├── router.py      POST /search
+│   │   └── schemas.py     Filters, request, hits (with ranks + similarity)
+│   │
 │   ├── guardrails/        Safety checks applied across stages
 │   │   └── pii.py         Redact emails, phones, links before indexing / LLM calls
 │   │
