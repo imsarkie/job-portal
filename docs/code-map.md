@@ -55,6 +55,16 @@ api/
 │   │   ├── router.py      POST/GET /jobs/{id}/analysis, GET /analyses
 │   │   └── schemas.py     Judge output, matches, API shapes
 │   │
+│   ├── chat/              Stage 6: conversational Q&A over documents + fit results
+│   │   ├── routing.py     Intent + job scope + standalone query (1 call; degrades if it fails)
+│   │   ├── context.py     Numbered excerpts within a budget, fit results, history window
+│   │   ├── answer.py      Answer with [E#] citations
+│   │   ├── citations.py   Verify each cited quote; drop markers that don't check out
+│   │   ├── service.py     One turn: route -> short-circuit -> retrieve -> answer -> store
+│   │   ├── repository.py  conversations + messages (with citations and trace)
+│   │   ├── router.py      /conversations CRUD, POST /conversations/{id}/messages
+│   │   └── schemas.py     Router/answer LLM output, API shapes
+│   │
 │   ├── guardrails/        Safety checks applied across stages
 │   │   ├── grounding.py   Is a model's quote really in the source? (handles "...")
 │   │   └── pii.py         Redact emails, phones, links before indexing / LLM calls

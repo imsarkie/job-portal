@@ -42,7 +42,7 @@ def client() -> Iterator[TestClient]:
     app.dependency_overrides[get_embedder] = FakeEmbedder
     with TestClient(app) as c:  # context manager runs the lifespan (migrations)
         with psycopg.connect(get_settings().database_url, autocommit=True) as conn:
-            conn.execute("TRUNCATE documents CASCADE")
+            conn.execute("TRUNCATE documents, conversations CASCADE")
         yield c
     app.dependency_overrides.clear()
 

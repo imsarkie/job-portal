@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.analysis import router as analysis
+from app.chat import router as chat
 from app.core import health
 from app.core.config import get_settings
 from app.core.db import migrate
@@ -35,6 +36,7 @@ def create_app() -> FastAPI:
     app.include_router(documents.router)
     app.include_router(retrieval.router)
     app.include_router(analysis.router)
+    app.include_router(chat.router)
     return app
 
 

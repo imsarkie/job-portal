@@ -42,6 +42,13 @@ class Settings(BaseSettings):
     # Fit analysis: resume excerpts retrieved per requirement and shown to the judge.
     analysis_evidence_k: int = 3
 
+    # Chat context budget. Excerpts are skipped (never cut) once the budget is used.
+    chat_job_k: int = 6
+    chat_resume_k: int = 4
+    chat_context_chars: int = 6000
+    chat_history_messages: int = 6  # last N messages (3 turns) for routing and answering
+    chat_history_chars: int = 600  # each history message is truncated to this
+
     max_upload_mb: int = 5
 
     @property
