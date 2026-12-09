@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from tests.helpers import JOB_TEXT, RESUME_TEXT, make_docx, make_pdf
+from tests.support.samples import JOB_TEXT, RESUME_TEXT, make_docx, make_pdf
 
 
 def _upload_text(client: TestClient, kind: str, text: str, title: str | None = None):  # type: ignore[no-untyped-def]
@@ -96,8 +96,8 @@ def test_default_title_from_first_line_for_pasted_text(client: TestClient) -> No
 
 import json  # noqa: E402
 
-from app.config import get_settings  # noqa: E402
-from tests.fakes import FakeLLM  # noqa: E402
+from app.core.config import get_settings  # noqa: E402
+from tests.support.fakes import FakeLLM  # noqa: E402
 
 _JOB_REPLY = json.dumps(
     {

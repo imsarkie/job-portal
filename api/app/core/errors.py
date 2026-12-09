@@ -1,3 +1,10 @@
+"""Errors that cross module boundaries. Each maps to a clear HTTP response in `app.main`."""
+
+
+class ConfigError(Exception):
+    """Misconfiguration the operator must fix (surfaced as a readable message, never a trace)."""
+
+
 class DocumentRejected(Exception):
     """A user-correctable problem with an upload. `status_code` maps to the HTTP response."""
 

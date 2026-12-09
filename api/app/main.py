@@ -5,9 +5,11 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import documents, health
-from app.config import ConfigError, get_settings
-from app.store.db import migrate
+from app.core import health
+from app.core.config import get_settings
+from app.core.db import migrate
+from app.core.errors import ConfigError
+from app.documents import router as documents
 
 
 @asynccontextmanager

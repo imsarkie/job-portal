@@ -1,0 +1,59 @@
+# Code map
+
+The backend is organised by **pipeline stage**, so the folders read in the same order as the
+architecture: a document is ingested, extracted, indexed, then retrieved and analysed.
+
+```
+api/
+├── app/
+│   ├── main.py            App factory: routers, CORS, error handlers, migrations on startup
+│   │
+│   ├── core/              Cross-cutting plumbing, no business logic
+│   │   ├── config.py      All settings, from environment variables
+│   │   ├── db.py          Connections + tiny forward-only migration runner
+│   │   ├── errors.py      ConfigError, DocumentRejected (mapped to HTTP in main.py)
+│   │   └── health.py      /health (liveness), /health/ready (DB + pgvector)
+│   │
+│   ├── documents/         The "documents" feature, end to end
+│   │   ├── router.py      HTTP only: parse request, call service, shape response
+│   │   ├── service.py     Upload use-case: validate -> parse -> clean -> store
+│   │   ├── processing.py  Background work after upload (index, extract), sets status
+│   │   ├── repository.py  SQL for the documents table
+│   │   └── schemas.py     Pydantic request/response models
+│   │
+│   ├── ingestion/         Stage 1: file -> clean text -> sections (deterministic, no LLM)
+│   │   ├── parse.py       PDF / DOCX / TXT -> page texts
+│   │   ├── clean.py       Bullets, whitespace, hyphenation, repeated headers/footers
+│   │   ├── sections.py    Heading detection: Experience, Skills, Requirements, ...
+│   │   └── limits.py      Size / page / length limits
+│   │
+│   ├── extraction/        Stage 2: LLM -> structured resume profile / job requirements
+│   │   ├── extractors.py  Prompts + code-side checks (quote verification, skill grounding)
+│   │   ├── schemas.py     The shapes the LLM must return
+│   │   └── repository.py  SQL for profiles and requirements
+│   │
+│   ├── indexing/          Stage 3: sections -> chunks -> embeddings -> pgvector
+│   ├── guardrails/        PII redaction (later: injection scan, scope checks)
+│   │
+│   ├── llm/               The only code that talks to an LLM
+│   │   ├── client.py      OpenRouter HTTP client: retries, backoff, model fallback
+│   │   ├── structured.py  JSON -> Pydantic validation with a repair loop
+│   │   ├── factory.py     Builds the client from settings; FastAPI dependency
+│   │   └── prompts/       Versioned prompt files (version stored with every result)
+│   │
+│   └── evals/             Offline tools: model comparison (later: golden-set evals)
+│
+├── migrations/            Numbered SQL files, applied in order at startup
+└── tests/
+    ├── unit/              Pure logic, no DB, no network (fake LLM / embedder)
+    ├── integration/       API + real Postgres (separate jobportal_test database)
+    └── support/           Fakes and in-memory sample documents
+```
+
+## Dependency direction
+
+`router -> service / processing -> stage modules (ingestion, extraction, indexing) -> repository`
+
+- Only `*/router.py` and `core/health.py` import FastAPI.
+- Only `llm/` talks to OpenRouter. Only `*/repository.py` and `core/db.py` contain SQL.
+- Stage modules don't import each other's internals; `documents/processing.py` composes them.

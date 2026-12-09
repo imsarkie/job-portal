@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from app.domain.extraction import ResumeProfile, VerifiedRequirement
+from app.extraction.schemas import ResumeProfile, VerifiedRequirement
 
 DocumentKind = Literal["resume", "job"]
 

@@ -4,7 +4,7 @@ Deliberately rule-based: deterministic, testable, and free. Unknown headings are
 their text stays in the previous section. Later steps use these sections as chunk boundaries.
 """
 
-from app.domain.documents import DocumentKind, Section
+from app.documents.schemas import DocumentKind, Section
 
 # Ordered: the first rule whose keyword appears in the heading wins.
 _RESUME_RULES: list[tuple[str, tuple[str, ...]]] = [

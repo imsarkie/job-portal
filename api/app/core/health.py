@@ -3,7 +3,7 @@ from typing import Annotated
 import psycopg
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.config import Settings, get_settings
+from app.core.config import Settings, get_settings
 
 router = APIRouter(tags=["health"])
 

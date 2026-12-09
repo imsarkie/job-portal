@@ -4,6 +4,10 @@ Job Portal compares one resume against several job postings (RAG + structured ex
 Stack: FastAPI (Python 3.12), Postgres + pgvector, Next.js, OpenRouter for all LLM calls,
 local embeddings. Build is incremental: one step at a time, reviewed by the author.
 
+## Layout
+Folders follow the pipeline stages; see `docs/code-map.md`. New code goes in the stage it
+belongs to. Routers stay thin, SQL lives only in `repository.py` files.
+
 ## Rules
 - No orchestration frameworks (no LangChain/LlamaIndex). Pipeline stages are small typed functions.
 - No new dependency without asking, and a one-line justification.

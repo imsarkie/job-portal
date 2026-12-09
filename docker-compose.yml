@@ -25,6 +25,7 @@ services:
       DATABASE_URL: postgresql://jobportal:jobportal@db:5432/jobportal
     volumes:
       - ./api/app:/srv/app
+      - ./api/migrations:/srv/migrations
       - ./api/tests:/srv/tests
     depends_on:
       db:

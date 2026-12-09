@@ -3,7 +3,7 @@
 import re
 from pathlib import Path
 
-from app.domain.extraction import JobRequirements, ResumeProfile, VerifiedRequirement
+from app.extraction.schemas import JobRequirements, ResumeProfile, VerifiedRequirement
 from app.llm.client import LLM
 from app.llm.structured import generate_structured
 

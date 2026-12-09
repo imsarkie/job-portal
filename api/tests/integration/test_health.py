@@ -13,7 +13,7 @@ def test_liveness_returns_ok() -> None:
 
 def test_readiness_is_503_when_database_unreachable(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     monkeypatch.setenv("DATABASE_URL", "postgresql://x:x@127.0.0.1:1/x")
-    from app.config import get_settings
+    from app.core.config import get_settings
 
     get_settings.cache_clear()
     response = client.get("/health/ready")

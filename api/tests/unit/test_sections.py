@@ -1,6 +1,6 @@
-from app.ingest.clean import clean_text
-from app.ingest.sectionize import sectionize
-from tests.helpers import JOB_TEXT, RESUME_TEXT
+from app.ingestion.clean import clean_text
+from app.ingestion.sections import sectionize
+from tests.support.samples import JOB_TEXT, RESUME_TEXT
 
 
 def test_resume_sections_in_order() -> None:

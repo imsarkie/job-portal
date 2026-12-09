@@ -6,9 +6,10 @@ from pathlib import Path
 import psycopg
 from psycopg.rows import dict_row
 
-from app.config import get_settings
+from app.core.config import get_settings
 
-MIGRATIONS_DIR = Path(__file__).parent / "migrations"
+# api/migrations, next to the app package (/srv/migrations in the container)
+MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "migrations"
 
 
 def connect(database_url: str | None = None) -> psycopg.Connection[dict[str, object]]:

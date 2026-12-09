@@ -5,11 +5,9 @@ from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.errors import ConfigError
+
 _MODEL_SLUG = re.compile(r"^[\w.~-]+/[\w.\-]+(:[\w.\-]+)?$")
-
-
-class ConfigError(Exception):
-    """Misconfiguration the operator must fix (surfaced to the UI, never a stack trace)."""
 
 
 class Settings(BaseSettings):

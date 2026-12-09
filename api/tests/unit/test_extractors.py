@@ -1,13 +1,13 @@
 import json
 
-from app.extract.extractors import (
+from app.extraction.extractors import (
     extract_job_requirements,
     extract_resume_profile,
     quote_in_text,
     wrap_document,
 )
-from tests.fakes import FakeLLM
-from tests.helpers import JOB_TEXT, RESUME_TEXT
+from tests.support.fakes import FakeLLM
+from tests.support.samples import JOB_TEXT, RESUME_TEXT
 
 
 def test_quote_check_ignores_whitespace_and_case_but_rejects_paraphrase() -> None:

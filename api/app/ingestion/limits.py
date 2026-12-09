@@ -1,4 +1,4 @@
-from app.ingest.errors import DocumentRejected
+from app.core.errors import DocumentRejected
 
 MAX_PDF_PAGES = 10
 MAX_TEXT_CHARS = 50_000

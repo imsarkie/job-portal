@@ -3,7 +3,7 @@ from pydantic import BaseModel
 
 from app.llm.client import LLMError
 from app.llm.structured import StructuredOutputError, generate_structured
-from tests.fakes import FakeLLM
+from tests.support.fakes import FakeLLM
 
 
 class Out(BaseModel):

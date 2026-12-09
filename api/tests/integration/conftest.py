@@ -26,8 +26,8 @@ def _prepare_test_database() -> str:
 
 os.environ["DATABASE_URL"] = _prepare_test_database()
 
-from app.api.deps import get_llm  # noqa: E402
-from app.config import get_settings  # noqa: E402
+from app.core.config import get_settings  # noqa: E402
+from app.llm.factory import get_llm  # noqa: E402
 from app.main import app  # noqa: E402
 
 

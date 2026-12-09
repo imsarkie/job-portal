@@ -7,7 +7,7 @@ from pathlib import PurePath
 import pdfplumber
 from docx import Document
 
-from app.ingest.errors import DocumentRejected
+from app.core.errors import DocumentRejected
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
 

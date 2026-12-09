@@ -1,4 +1,4 @@
-from app.ingest.clean import clean_text, strip_repeated_lines
+from app.ingestion.clean import clean_text, strip_repeated_lines
 
 
 def test_normalises_bullets_and_whitespace() -> None:

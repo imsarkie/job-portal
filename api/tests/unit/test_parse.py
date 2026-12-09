@@ -1,8 +1,8 @@
 import pytest
 
-from app.ingest.errors import DocumentRejected
-from app.ingest.parse import parse_upload
-from tests.helpers import make_docx, make_pdf
+from app.core.errors import DocumentRejected
+from app.ingestion.parse import parse_upload
+from tests.support.samples import make_docx, make_pdf
 
 
 def test_parses_text_pdf_per_page() -> None:

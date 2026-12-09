@@ -5,8 +5,12 @@ from uuid import UUID
 
 import psycopg
 
-from app.config import ConfigError, Settings
-from app.extract.extractors import (
+from app.core.config import Settings
+from app.core.db import connect
+from app.core.errors import ConfigError
+from app.documents import repository as repo
+from app.extraction import repository as extraction_repo
+from app.extraction.extractors import (
     JOB_PROMPT_VERSION,
     RESUME_PROMPT_VERSION,
     extract_job_requirements,
@@ -14,8 +18,6 @@ from app.extract.extractors import (
 )
 from app.llm.client import LLM, LLMError
 from app.llm.structured import StructuredOutputError
-from app.store import documents as repo
-from app.store.db import connect
 
 logger = logging.getLogger("extract")
 
@@ -34,14 +36,14 @@ def run_extraction(doc_id: UUID, llm: LLM, settings: Settings) -> None:
                     profile = extract_resume_profile(
                         llm, model=model, text=row["text"], repair_attempts=attempts
                     )
-                    repo.save_profile(
+                    extraction_repo.save_profile(
                         conn, doc_id, profile.model_dump(), model, RESUME_PROMPT_VERSION
                     )
                 else:
                     _, reqs = extract_job_requirements(
                         llm, model=model, text=row["text"], repair_attempts=attempts
                     )
-                    repo.replace_requirements(
+                    extraction_repo.replace_requirements(
                         conn, doc_id, [r.model_dump() for r in reqs], model, JOB_PROMPT_VERSION
                     )
                 repo.set_status(conn, doc_id, "ready")

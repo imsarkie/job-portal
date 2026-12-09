@@ -10,12 +10,12 @@ import sys
 import time
 from uuid import UUID
 
-from app.config import get_settings
-from app.extract.extractors import extract_job_requirements, extract_resume_profile
+from app.core.config import get_settings
+from app.core.db import connect
+from app.documents import repository as repo
+from app.extraction.extractors import extract_job_requirements, extract_resume_profile
 from app.llm.client import LLMError, OpenRouterClient
 from app.llm.structured import StructuredOutputError
-from app.store import documents as repo
-from app.store.db import connect
 
 
 def main(argv: list[str]) -> int:
