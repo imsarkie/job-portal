@@ -1,0 +1,21 @@
+Alex Morgan
+alex.morgan@example.com
+
+Summary
+Data engineer with 4 years of experience building batch and streaming pipelines.
+
+Experience
+Data Engineer, Northwind Analytics (2022-2025)
+- Built streaming pipelines with Apache Kafka and Spark Structured Streaming
+- Deployed services on Kubernetes (EKS) with Helm charts
+- Wrote Airflow DAGs orchestrating 120 daily jobs
+
+Junior Data Engineer, Contoso Retail (2021-2022)
+- Maintained SQL reporting in PostgreSQL and dbt models
+- Automated infrastructure with Terraform on AWS
+
+Skills
+Python, SQL, Scala, Docker, Git
+
+Education
+BSc Mathematics, City University

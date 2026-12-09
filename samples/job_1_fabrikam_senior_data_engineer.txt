@@ -1,0 +1,17 @@
+Senior Data Engineer at Fabrikam
+
+Requirements
+- 5+ years of Python
+- Experience with Apache Kafka
+- Container orchestration in production
+- Workflow orchestration with Airflow
+- Experience with Snowflake
+- Leading a team of engineers
+
+Nice to have
+- Infrastructure as code
+- dbt for data modelling
+- Go programming
+
+Benefits
+- Remote-first, learning budget

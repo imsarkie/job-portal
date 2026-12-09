@@ -1,0 +1,15 @@
+Platform SRE at Initech
+
+About the role
+Keep our data platform reliable, observable and cheap to run.
+
+Requirements
+- 3+ years running production infrastructure on AWS
+- Kubernetes operations: upgrades, autoscaling, incident response
+- Infrastructure as code with Terraform
+- Monitoring and alerting (Prometheus, Grafana)
+- On-call experience
+
+Nice to have
+- Kafka operations
+- Python scripting for automation
