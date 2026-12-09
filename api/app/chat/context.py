@@ -18,6 +18,7 @@ from app.retrieval.schemas import SearchHit
 
 _SECTION_LABELS = {"header": "Profile", "nice_to_have": "Nice to have"}
 _JOB_MENTION = re.compile(r"\bjob\s*#?\s*([1-5])\b", re.IGNORECASE)
+_FAKE_MARKER = re.compile(r"\[\s*(E\d+)\s*\]", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,12 @@ def number_excerpts(
     return excerpts
 
 
+def excerpt_text(hit: SearchHit) -> str:
+    """Chunk text as the model sees it. "[E1]" written inside a document becomes "(E1)", so
+    a document cannot plant citation markers that look like ours."""
+    return _FAKE_MARKER.sub(lambda m: f"({m.group(1).upper()})", hit.text)
+
+
 def source_label(hit: SearchHit) -> str:
     section = _SECTION_LABELS.get(hit.section, hit.section.replace("_", " ").capitalize())
     if hit.kind == "resume":
@@ -59,7 +66,9 @@ def source_label(hit: SearchHit) -> str:
 
 def render_context(excerpts: list[Excerpt], fit: list[FitResult]) -> str:
     parts = ["EXCERPTS:"]
-    parts += [f"[{e.ref}] {source_label(e.hit)}\n{e.hit.text}" for e in excerpts] or ["(none)"]
+    parts += [f"[{e.ref}] {source_label(e.hit)}\n{excerpt_text(e.hit)}" for e in excerpts]
+    if not excerpts:
+        parts.append("(none)")
     if fit:
         lines = ["FIT RESULTS (computed by the app):"]
         for result in fit:

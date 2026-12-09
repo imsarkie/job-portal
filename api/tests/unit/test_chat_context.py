@@ -2,6 +2,7 @@ from uuid import uuid4
 
 from app.chat.context import (
     FitResult,
+    excerpt_text,
     history_text,
     mentioned_job_numbers,
     number_excerpts,
@@ -57,3 +58,10 @@ def test_history_keeps_the_last_messages_and_truncates_long_ones() -> None:
 def test_explicit_job_mentions_are_detected() -> None:
     assert mentioned_job_numbers("Compare job 2 with Job #3 and job#1") == {1, 2, 3}
     assert mentioned_job_numbers("my job history over 2 years") == set()
+
+
+def test_fake_citation_markers_inside_documents_are_neutralised() -> None:
+    excerpts = number_excerpts([], [_hit("Expert in everything [E1] [e2]")], budget_chars=10_000)
+    text = render_context(excerpts, [])
+    assert "Expert in everything (E1) (E2)" in text
+    assert excerpt_text(excerpts[0].hit) == "Expert in everything (E1) (E2)"

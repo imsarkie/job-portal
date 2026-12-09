@@ -1,9 +1,10 @@
 """One chat turn:
 
-    message -> route + rewrite -> (off-topic / chitchat: fixed reply)
+    message -> input guard (injection / prompt extraction: fixed reply, no LLM call)
+            -> route + rewrite -> (off-topic / chitchat: fixed reply)
             -> retrieve job + resume excerpts, load fit results
             -> (nothing found: fixed reply, no guessing)
-            -> answer with [E#] citations -> check citations in code -> store
+            -> answer with [E#] citations -> check citations -> output guard -> store
 
 Both messages are stored only after a successful answer, so a failed turn leaves no
 half-finished exchange in the history and the user can simply retry.
@@ -15,13 +16,17 @@ from typing import Any
 from uuid import UUID
 
 from app.analysis import repository as analysis_repo
+from app.chat import answer as answer_step
 from app.chat import repository as chat_repo
+from app.chat import routing as routing_step
 from app.chat.answer import ANSWER_PROMPT_VERSION, answer_question
 from app.chat.context import Excerpt, FitResult, history_text, number_excerpts, source_label
 from app.chat.routing import ROUTE_PROMPT_VERSION, Route, route_message
 from app.core.config import Settings
 from app.core.errors import PreconditionFailed
 from app.documents import repository as docs_repo
+from app.guardrails.injection import check_message
+from app.guardrails.output import REFUSAL, check_output
 from app.indexing.embeddings import Embedder
 from app.llm.client import LLM, LLMError, LLMResult
 from app.llm.structured import StructuredOutputError
@@ -65,13 +70,19 @@ def ask(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     if chat_repo.get_conversation(conn, conversation_id) is None:
         raise PreconditionFailed("Conversation not found.", 404)
+
+    started = time.perf_counter()
+    timings: dict[str, int] = {}
+    guard = check_message(question)
+    question = guard.text  # normalised: invisible characters removed
+    if guard.blocked:  # deterministic, before (and without) any LLM call
+        trace: dict[str, Any] = {"guardrails": [f"input_blocked:{guard.reason}"], "llm_calls": []}
+        return _store(conn, conversation_id, question, REFUSAL, [], None, trace, timings, started)
+
     if llm is None:
         raise PreconditionFailed(
             "Chat needs an LLM: set OPENROUTER_API_KEY and ANSWER_MODEL.", 503
         )
-
-    started = time.perf_counter()
-    timings: dict[str, int] = {}
 
     def lap(name: str, since: float) -> float:
         now = time.perf_counter()
@@ -97,7 +108,8 @@ def ask(
         previous_question=previous_question,
     )
     clock = lap("route", started)
-    trace: dict[str, Any] = {
+    trace = {
+        "guardrails": [],
         "route": {
             "intent": route.intent,
             "job_numbers": route.job_numbers,
@@ -141,6 +153,16 @@ def ask(
         raise AnswerFailed(str(exc)) from exc
     lap("answer", clock)
 
+    trace["llm_calls"].append(_call("answer", answer.llm, ANSWER_PROMPT_VERSION))
+    trace["rejected_citations"] = answer.check.rejected
+
+    output = check_output(answer.check.text, protected=_protected_prompts())
+    trace["guardrails"] += output.events
+    if "prompt_leak" in output.events:
+        return _store(
+            conn, conversation_id, question, output.text, [], None, trace, timings, started
+        )
+
     by_ref = {e.ref: e for e in excerpts}
     citations = [
         {"ref": c.ref, "quote": c.quote, **_source(by_ref[c.ref])}
@@ -148,12 +170,13 @@ def ask(
     ]
     # Grounded: at least one verified quote, or (for fit questions) scores from the app.
     grounded = bool(citations) or (route.intent == "fit" and any(f.score is not None for f in fit))
-    trace["llm_calls"].append(_call("answer", answer.llm, ANSWER_PROMPT_VERSION))
-    trace["rejected_citations"] = answer.check.rejected
     return _store(
-        conn, conversation_id, question, answer.check.text, citations, grounded, trace, timings,
-        started,
+        conn, conversation_id, question, output.text, citations, grounded, trace, timings, started
     )
+
+
+def _protected_prompts() -> list[str]:
+    return [answer_step.PROMPT_PATH.read_text(), routing_step.PROMPT_PATH.read_text()]
 
 
 def _retrieve(

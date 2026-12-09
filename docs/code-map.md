@@ -66,6 +66,8 @@ api/
 │   │   └── schemas.py     Router/answer LLM output, API shapes
 │   │
 │   ├── guardrails/        Safety checks applied across stages
+│   │   ├── injection.py   Upload sanitizer + chat input guard (no LLM; see docs/guardrails.md)
+│   │   ├── output.py      Prompt-leak check and contact redaction on answers
 │   │   ├── grounding.py   Is a model's quote really in the source? (handles "...")
 │   │   └── pii.py         Redact emails, phones, links before indexing / LLM calls
 │   │

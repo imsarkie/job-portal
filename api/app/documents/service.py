@@ -1,4 +1,4 @@
-"""Upload use-case: raw bytes or pasted text -> validated, cleaned, stored document.
+"""Upload use-case: raw bytes or pasted text -> validated, cleaned, sanitised, stored document.
 
 Kept free of FastAPI so it can be tested and reused (e.g. a CLI importer) without HTTP.
 """
@@ -10,6 +10,7 @@ from uuid import UUID
 from app.core.errors import DocumentRejected
 from app.documents import repository as repo
 from app.documents.schemas import MAX_JOBS, DocumentKind
+from app.guardrails.injection import sanitize_document
 from app.ingestion import limits
 from app.ingestion.clean import clean_text
 from app.ingestion.parse import parse_upload
@@ -36,7 +37,7 @@ def create_document(
         pages = parse_upload(upload.filename or "", upload.data, max_pages=limits.MAX_PDF_PAGES)
     else:
         pages = [upload.text or ""]
-    text = clean_text(pages)
+    text, findings = sanitize_document(clean_text(pages), upload.kind)
     limits.check_text(text)
 
     content_hash = hashlib.sha256(text.encode()).hexdigest()
@@ -59,6 +60,7 @@ def create_document(
         text=text,
         content_hash=content_hash,
         status=initial_status,
+        guardrail_flags=[{"kind": f.kind, "text": f.text} for f in findings],
     )
 
 

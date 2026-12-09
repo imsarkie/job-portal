@@ -15,7 +15,8 @@ from app.llm.client import LLM, LLMError, LLMResult
 from app.llm.structured import StructuredOutputError, generate_structured
 
 ROUTE_PROMPT_VERSION = "route_query.v1"
-_PROMPT = Path(__file__).parent.parent / "llm" / "prompts" / f"{ROUTE_PROMPT_VERSION}.md"
+_PROMPTS = Path(__file__).parent.parent / "llm" / "prompts"
+PROMPT_PATH = _PROMPTS / f"{ROUTE_PROMPT_VERSION}.md"
 MAX_QUERY_CHARS = 300
 
 
@@ -45,7 +46,7 @@ def route_message(
         output, result = generate_structured(
             llm,
             model=model,
-            system=_PROMPT.read_text(),
+            system=PROMPT_PATH.read_text(),
             user=user,
             schema=RouteOutput,
             repair_attempts=repair_attempts,

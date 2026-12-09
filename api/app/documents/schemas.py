@@ -21,6 +21,11 @@ class Section(BaseModel):
     end: int
 
 
+class GuardrailFlag(BaseModel):
+    kind: Literal["instruction", "hidden_characters"]
+    text: str
+
+
 class DocumentSummary(BaseModel):
     id: UUID
     kind: DocumentKind
@@ -30,6 +35,7 @@ class DocumentSummary(BaseModel):
     error: str | None
     char_count: int
     created_at: datetime
+    guardrail_flags: list[GuardrailFlag] = []  # what upload guardrails removed
 
 
 class RequirementOut(VerifiedRequirement):

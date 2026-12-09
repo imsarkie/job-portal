@@ -4,13 +4,15 @@ from typing import Any
 from uuid import UUID
 
 import psycopg
+from psycopg.types.json import Jsonb
 
 from app.documents.schemas import MAX_JOBS, DocumentKind
 
 Conn = psycopg.Connection[dict[str, Any]]
 
 _SUMMARY_COLS = (
-    "id, kind, title, job_number, status, error, length(text) AS char_count, created_at"
+    "id, kind, title, job_number, status, error, length(text) AS char_count, created_at,"
+    " guardrail_flags"
 )
 
 
@@ -47,11 +49,13 @@ def insert(
     text: str,
     content_hash: str,
     status: str,
+    guardrail_flags: list[dict[str, str]] | None = None,
 ) -> UUID:
     row = conn.execute(
-        """INSERT INTO documents (kind, title, job_number, text, content_hash, status)
-           VALUES (%s, %s, %s, %s, %s, %s) RETURNING id""",
-        (kind, title, job_number, text, content_hash, status),
+        """INSERT INTO documents
+               (kind, title, job_number, text, content_hash, status, guardrail_flags)
+           VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+        (kind, title, job_number, text, content_hash, status, Jsonb(guardrail_flags or [])),
     ).fetchone()
     assert row is not None
     return row["id"]  # type: ignore[no-any-return]

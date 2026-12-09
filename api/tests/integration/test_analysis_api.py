@@ -56,7 +56,7 @@ def test_full_analysis_scores_in_code_from_verified_verdicts(client: TestClient,
     # (3*1 + 3*1 + 3*0 + 1*0) / (3+3+3+1) = 60
     assert a["score"] == 60 and a["must_have_gaps"] == 1
     assert a["breakdown"]["must"] == {"strong": 2, "partial": 0, "missing": 1}
-    assert a["model"] == "vendor/judge:free" and a["prompt_version"] == "judge_fit.v1"
+    assert a["model"] == "vendor/judge:free" and a["prompt_version"] == "judge_fit.v2"
     python = next(m for m in a["matches"] if m["skill"] == "Python")
     assert python["quote_verified"] and python["evidence"]
 

@@ -22,6 +22,7 @@ from app.extraction.extractors import (
     extract_job_requirements,
     extract_resume_profile,
 )
+from app.guardrails.pii import redact_contact_details
 from app.indexing.embeddings import Embedder
 from app.indexing.service import index_document
 from app.llm.client import LLM, LLMError
@@ -61,7 +62,8 @@ def process_document(
 
 def _extract(conn: repo.Conn, doc: dict[str, object], llm: LLM, settings: Settings) -> None:
     doc_id = UUID(str(doc["id"]))
-    text = str(doc["text"])
+    # Contact details never leave the machine: the LLM provider only sees redacted text.
+    text = redact_contact_details(str(doc["text"]))
     model = settings.validate_model_slug(settings.extract_model)
     attempts = settings.structured_repair_attempts
     if doc["kind"] == "resume":

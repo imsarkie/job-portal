@@ -20,7 +20,7 @@ from app.guardrails.grounding import quote_in_text
 from app.llm.client import LLM
 from app.llm.structured import generate_structured
 
-JUDGE_PROMPT_VERSION = "judge_fit.v1"
+JUDGE_PROMPT_VERSION = "judge_fit.v2"
 BATCH_SIZE = 6
 _PROMPT = (Path(__file__).parent.parent / "llm" / "prompts" / f"{JUDGE_PROMPT_VERSION}.md")
 
