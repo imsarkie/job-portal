@@ -3,6 +3,7 @@ retrieve evidence -> judge -> verify -> score -> store.
 """
 
 import logging
+import time
 from uuid import UUID
 
 from app.analysis import repository as analysis_repo
@@ -63,6 +64,7 @@ def run_analysis(
         min_similarity=settings.retrieval_min_similarity,
         rrf_k=settings.rrf_k,
     )
+    started = time.perf_counter()
     with connect() as conn:
         try:
             requirements = [
@@ -81,9 +83,22 @@ def run_analysis(
             )
             fit = compute_fit([(m.requirement.priority, m.verdict) for m in matches])
             analysis_repo.finish(conn, analysis_id, fit, matches)
+            logger.info(
+                "analysis finished",
+                extra={"analysis_id": str(analysis_id), "job_id": str(job_id),
+                       "requirements": len(matches), "score": fit.score,
+                       "must_have_gaps": fit.must_have_gaps,
+                       "no_evidence": sum(not ev for _, ev in items),
+                       "demoted": sum(m.demoted for m in matches),
+                       "duration_ms": round((time.perf_counter() - started) * 1000)},
+            )
         except (LLMError, StructuredOutputError, ConfigError) as exc:
             conn.rollback()
             analysis_repo.fail(conn, analysis_id, f"Analysis failed: {exc}")
+            logger.warning(
+                "analysis failed",
+                extra={"analysis_id": str(analysis_id), "error_type": type(exc).__name__},
+            )
         except Exception:  # top-level task boundary: record, never crash the worker
             logger.exception("analysis crashed", extra={"analysis_id": str(analysis_id)})
             conn.rollback()

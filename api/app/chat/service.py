@@ -10,6 +10,7 @@ Both messages are stored only after a successful answer, so a failed turn leaves
 half-finished exchange in the history and the user can simply retry.
 """
 
+import logging
 import time
 from dataclasses import asdict
 from typing import Any
@@ -32,6 +33,8 @@ from app.llm.client import LLM, LLMError, LLMResult
 from app.llm.structured import StructuredOutputError
 from app.retrieval.schemas import SearchFilters
 from app.retrieval.service import SearchParams, hybrid_search
+
+logger = logging.getLogger("chat")
 
 OFF_TOPIC = (
     "I can only help with your resume and the job postings you've added: how well you fit, "
@@ -150,6 +153,10 @@ def ask(
             repair_attempts=settings.structured_repair_attempts,
         )
     except (LLMError, StructuredOutputError) as exc:
+        logger.warning(
+            "chat answer failed",
+            extra={"conversation_id": str(conversation_id), "error_type": type(exc).__name__},
+        )
         raise AnswerFailed(str(exc)) from exc
     lap("answer", clock)
 
@@ -258,4 +265,17 @@ def _store(
         grounded=grounded, trace=trace,
     )
     chat_repo.touch(conn, conversation_id, title_if_empty=question[:60])
+    route = trace.get("route") or {}
+    calls = trace.get("llm_calls") or []
+    logger.info(
+        "chat turn",
+        extra={"conversation_id": str(conversation_id), "intent": route.get("intent"),
+               "router_fallback": route.get("fallback"),
+               "retrieved": len(trace.get("retrieved") or []),
+               "citations": len(citations), "rejected_citations": trace.get("rejected_citations"),
+               "grounded": grounded, "guardrails": trace.get("guardrails") or [],
+               "llm_calls": len(calls),
+               "tokens": sum(c.get("tokens_in", 0) + c.get("tokens_out", 0) for c in calls),
+               "timings_ms": timings},
+    )
     return user, assistant

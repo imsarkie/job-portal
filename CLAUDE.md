@@ -15,7 +15,8 @@ belongs to. Routers stay thin, SQL lives only in `repository.py` files.
 - Every LLM call goes through `app/llm` (timeouts, retries, validation). No direct SDK calls elsewhere.
 - LLM output is untrusted: validate with Pydantic, verify quotes/citations in code, compute scores in code.
 - Unit tests mock the LLM. Write the test first for pure logic (chunking, fusion, scoring).
-- Never log raw resume text or secrets. Config comes from env via `app/core/config.py`.
+- Logs are JSON (`app/core/logging.py`): ids, counts, models, timings, outcomes. Never document
+  text, chat messages, prompts, model output or secrets. Config comes from env via `app/core/config.py`.
 - Types strict (mypy), `ruff` clean, small focused commits.
 
 ## Commands

@@ -11,7 +11,9 @@ api/
 │   ├── core/              Cross-cutting plumbing, no business logic
 │   │   ├── config.py      All settings, from environment variables
 │   │   ├── db.py          Connections + tiny forward-only migration runner
-│   │   ├── errors.py      ConfigError, DocumentRejected (mapped to HTTP in main.py)
+│   │   ├── errors.py      ConfigError, DocumentRejected, PreconditionFailed
+│   │   ├── logging.py     JSON log lines stamped with the request id
+│   │   ├── request_context.py  ASGI middleware: X-Request-ID + one "request" line each
 │   │   └── health.py      /health (liveness), /health/ready (DB + pgvector)
 │   │
 │   ├── documents/         The "documents" feature, end to end

@@ -8,6 +8,7 @@ the LLM is missing or rate-limited.
 """
 
 import logging
+import time
 from uuid import UUID
 
 from app.analysis import repository as analysis_repo
@@ -34,6 +35,7 @@ logger = logging.getLogger("processing")
 def process_document(
     doc_id: UUID, *, embedder: Embedder, llm: LLM | None, settings: Settings
 ) -> None:
+    started = time.perf_counter()
     with connect() as conn:
         doc = repo.get(conn, doc_id)
         if doc is None:
@@ -41,7 +43,7 @@ def process_document(
         analysis_repo.delete_for_document(conn, doc_id)  # its chunks/requirements change
 
         try:
-            index_document(conn, doc, embedder)
+            chunks = index_document(conn, doc, embedder)
             conn.commit()  # chunks are useful even if extraction fails below
         except Exception as exc:  # top-level task boundary: record, never crash the worker
             logger.exception("indexing failed", extra={"doc_id": str(doc_id)})
@@ -58,6 +60,13 @@ def process_document(
                 return
 
         repo.set_status(conn, doc_id, "ready")
+        logger.info(
+            "document processed",
+            extra={"doc_id": str(doc_id), "kind": doc["kind"], "chunks": chunks,
+                   "extracted": llm is not None, "status": "ready",
+                   "guardrail_flags": len(doc.get("guardrail_flags") or []),
+                   "duration_ms": round((time.perf_counter() - started) * 1000)},
+        )
 
 
 def _extract(conn: repo.Conn, doc: dict[str, object], llm: LLM, settings: Settings) -> None:

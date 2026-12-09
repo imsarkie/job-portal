@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     chat_history_chars: int = 600  # each history message is truncated to this
 
     max_upload_mb: int = 5
+    log_level: str = "INFO"
 
     @property
     def llm_configured(self) -> bool:

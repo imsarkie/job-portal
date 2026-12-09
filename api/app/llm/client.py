@@ -112,10 +112,26 @@ class OpenRouterClient:
                 last = LLMError(f"network error: {type(exc).__name__}")
             else:
                 if resp.status_code == 200:
-                    return self._parse(resp, model, started)
+                    result = self._parse(resp, model, started)
+                    logger.info(
+                        "llm call",
+                        extra={"model": result.model, "attempt": attempt + 1,
+                               "latency_ms": result.latency_ms, "tokens_in": result.tokens_in,
+                               "tokens_out": result.tokens_out,
+                               "schema_mode": json_schema is not None},
+                    )
+                    return result
                 last = LLMError(_error_message(resp), resp.status_code)
                 if resp.status_code not in _RETRYABLE:
+                    logger.warning(
+                        "llm error", extra={"model": model, "status": resp.status_code}
+                    )
                     raise last
+            logger.warning(
+                "llm retryable failure",
+                extra={"model": model, "attempt": attempt + 1, "status": last.status_code,
+                       "error": str(last)[:80] if last.status_code is None else None},
+            )
             if attempt < self._max_retries:
                 self._sleep(min(2.0**attempt, 8.0))
         assert last is not None
