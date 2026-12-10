@@ -16,6 +16,7 @@ from app.core.config import Settings
 from app.core.db import connect
 from app.core.errors import ConfigError
 from app.documents import repository as repo
+from app.documents.job_form import FORM_SOURCE
 from app.extraction import repository as extraction_repo
 from app.extraction.extractors import (
     JOB_PROMPT_VERSION,
@@ -51,7 +52,10 @@ def process_document(
             repo.set_status(conn, doc_id, "failed", f"Indexing failed: {exc}"[:300])
             return
 
-        if llm is not None:
+        # Requirements typed into the job form are the user's own; never replace them.
+        typed = extraction_repo.requirements_source(conn, doc_id) == FORM_SOURCE
+        extract = llm is not None and not typed
+        if llm is not None and extract:
             try:
                 _extract(conn, doc, llm, settings)
             except (LLMError, StructuredOutputError, ConfigError) as exc:
@@ -63,7 +67,7 @@ def process_document(
         logger.info(
             "document processed",
             extra={"doc_id": str(doc_id), "kind": doc["kind"], "chunks": chunks,
-                   "extracted": llm is not None, "status": "ready",
+                   "extracted": extract, "status": "ready",
                    "guardrail_flags": len(doc.get("guardrail_flags") or []),
                    "duration_ms": round((time.perf_counter() - started) * 1000)},
         )

@@ -5,7 +5,7 @@ Stack: FastAPI (Python 3.12), Postgres + pgvector, OpenRouter (free models) for 
 local embeddings (fastembed, BGE-small). Frontend lives in ../job-portal_fe (React + Vite). Build is incremental: one step at a time, reviewed by the author.
 
 ## Layout
-Folders follow the pipeline stages; see `docs/code-map.md`. New code goes in the stage it
+Folders follow the pipeline stages (see Project layout in `README.md`). New code goes in the stage it
 belongs to. Routers stay thin, SQL lives only in `repository.py` files.
 
 ## Rules

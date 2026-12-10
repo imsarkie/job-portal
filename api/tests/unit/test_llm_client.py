@@ -1,6 +1,10 @@
+import json
+from typing import Any
+
 import httpx
 import pytest
 
+from app.chat.schemas import AnswerOutput
 from app.llm.client import LLMError, OpenRouterClient
 
 
@@ -96,3 +100,27 @@ def test_all_models_failing_lists_each_failure() -> None:
     client, _ = _client(lambda r: httpx.Response(500, json={}), fallbacks=["b/b"], retries=0)
     with pytest.raises(LLMError, match="All models failed.*a/a.*b/b"):
         client.complete(model="a/a", messages=[])
+
+
+def test_schema_is_made_strict_before_sending() -> None:
+    seen: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(request.read()))
+        return _ok("{}")
+
+    client, _ = _client(handler)
+    client.complete(model="a/m", messages=[], json_schema=AnswerOutput.model_json_schema())
+
+    schema = seen["response_format"]["json_schema"]["schema"]
+    for node in [schema, schema["$defs"]["Citation"]]:
+        assert node["additionalProperties"] is False
+        assert sorted(node["required"]) == sorted(node["properties"])
+
+
+def test_rejected_request_keeps_status_400_when_fallbacks_also_fail() -> None:
+    reply = httpx.Response(400, json={"error": {"message": "bad schema"}})
+    client, _ = _client(lambda r: reply, fallbacks=["b/b"])
+    with pytest.raises(LLMError, match="All models failed") as exc:
+        client.complete(model="a/a", messages=[])
+    assert exc.value.status_code == 400

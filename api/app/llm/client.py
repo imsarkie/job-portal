@@ -77,6 +77,7 @@ class OpenRouterClient:
         temperature: float = 0.0,
     ) -> LLMResult:
         errors: list[str] = []
+        rejected = False
         for candidate in [model, *[m for m in self._fallbacks if m != model]]:
             try:
                 return self._call_with_retries(candidate, messages, json_schema, temperature)
@@ -84,9 +85,11 @@ class OpenRouterClient:
                 config_error = exc.status_code in (400, 401, 403)
                 if config_error and candidate == model and not self._fallbacks:
                     raise  # our request or key is wrong; nothing to fall back to
+                rejected = rejected or exc.status_code == 400
                 errors.append(f"{candidate}: {exc}")
                 logger.warning("llm model failed, trying next", extra={"model": candidate})
-        raise LLMError("All models failed: " + "; ".join(errors))
+        # Keep a 400 visible: the caller reacts to it by retrying without schema mode.
+        raise LLMError("All models failed: " + "; ".join(errors), 400 if rejected else None)
 
     def _call_with_retries(
         self,
@@ -99,7 +102,7 @@ class OpenRouterClient:
         if json_schema is not None:
             body["response_format"] = {
                 "type": "json_schema",
-                "json_schema": {"name": "output", "strict": True, "schema": json_schema},
+                "json_schema": {"name": "output", "strict": True, "schema": _strict(json_schema)},
             }
         last: LLMError | None = None
         for attempt in range(self._max_retries + 1):
@@ -153,6 +156,19 @@ class OpenRouterClient:
             tokens_out=int(usage.get("completion_tokens", 0)),
             latency_ms=int((time.monotonic() - started) * 1000),
         )
+
+
+def _strict(node: Any) -> Any:
+    """Copy of a JSON Schema that meets strict mode: objects are closed, every field required."""
+    if isinstance(node, list):
+        return [_strict(item) for item in node]
+    if not isinstance(node, dict):
+        return node
+    out = {key: _strict(value) for key, value in node.items()}
+    if out.get("type") == "object" and "properties" in out:
+        out["additionalProperties"] = False
+        out["required"] = list(out["properties"])
+    return out
 
 
 def _error_message(resp: httpx.Response) -> str:

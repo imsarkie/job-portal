@@ -54,3 +54,11 @@ def test_citations_are_ordered_by_first_appearance_and_deduplicated() -> None:
 def test_list_indentation_is_preserved_when_markers_are_removed() -> None:
     check = check_citations("- one [E9]\n  - nested [E1]", [_c("E1", "Led migration")], EXCERPTS)
     assert check.text == "- one\n  - nested [E1]"
+
+
+def test_invisible_characters_cannot_hide_a_marker_from_the_check() -> None:
+    answer = "Kafka [​E1] and Rust [​E9]."
+    result = check_citations(
+        answer, [Citation(source="E1", quote="built Kafka")], {"E1": "built Kafka pipelines"}
+    )
+    assert result.text == "Kafka [E1] and Rust."

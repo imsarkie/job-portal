@@ -1,8 +1,7 @@
 """Local text embeddings (fastembed / ONNX). Behind a Protocol so tests use a fake.
 
-BGE is an asymmetric model: queries and passages are embedded differently (queries get an
-instruction prefix). fastembed's `query_embed` / `passage_embed` handle that; mixing them up
-silently hurts retrieval quality, so the two methods are kept separate here.
+Queries and passages have separate methods so a query instruction can be added in one place.
+For this model fastembed currently adds none, so both are embedded the same way.
 """
 
 from functools import lru_cache

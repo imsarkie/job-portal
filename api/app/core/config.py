@@ -33,7 +33,8 @@ class Settings(BaseSettings):
     embed_model: str = "BAAI/bge-small-en-v1.5"
     embed_cache_dir: str = "/models"
 
-    # Hybrid retrieval. Floor calibrated in docs/retrieval-calibration.md.
+    # Hybrid retrieval. Floor calibrated on a small set: related queries scored 0.600-0.698,
+    # unrelated ones 0.433-0.509.
     retrieval_top_k: int = 6
     retrieval_candidates: int = 30  # per method, before fusion
     retrieval_min_similarity: float = 0.55

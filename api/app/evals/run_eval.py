@@ -1,7 +1,6 @@
 """Evaluate retrieval, the fit judge and chat citations on a small hand-labelled set.
 
-    docker compose run --rm -v ./docs:/srv/docs api python -m app.evals.run_eval \
-        --out /srv/docs/eval-results.md
+    docker compose run --rm api python -m app.evals.run_eval
 
 Uses its own database (jobportal_eval), rebuilt on every run, and the real embedding model
 and LLMs from the environment. Three numbers:

@@ -9,7 +9,7 @@ from app.chat.schemas import AnswerOutput
 from app.llm.client import LLM, LLMResult
 from app.llm.structured import generate_structured
 
-ANSWER_PROMPT_VERSION = "answer.v1"
+ANSWER_PROMPT_VERSION = "answer.v2"
 _PROMPTS = Path(__file__).parent.parent / "llm" / "prompts"
 PROMPT_PATH = _PROMPTS / f"{ANSWER_PROMPT_VERSION}.md"
 

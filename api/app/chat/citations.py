@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from app.chat.schemas import Citation
 from app.guardrails.grounding import quote_in_text
+from app.guardrails.injection import strip_hidden
 
 # [E1]  [E1, E2]  [E1; E2]  (adjacent [E1][E2] are matched one by one)
 _MARKER = re.compile(r"[ \t]*\[\s*(E\d+(?:\s*[,;]\s*E\d+)*)\s*\]", re.IGNORECASE)
@@ -46,6 +47,9 @@ def check_citations(
             verified.setdefault(ref, citation.quote)
         else:
             rejected += 1
+
+    # Some models put zero-width characters inside "[E1]", which would hide it from the check.
+    answer, _ = strip_hidden(answer)
 
     def keep_verified(match: re.Match[str]) -> str:
         refs = [r.upper() for r in _REF.findall(match.group(1))]
